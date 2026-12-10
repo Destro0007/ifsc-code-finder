@@ -63,8 +63,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: indexnow-sent.json
-          key: indexnow-${{ github.run_id }}
-          restore-keys: indexnow-
+          key: indexnow-v2-${{ github.run_id }}
+          restore-keys: indexnow-v2-
 
       - name: Tell Bing and Yandex about new or changed pages (IndexNow)
         continue-on-error: true
@@ -79,7 +79,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: indexnow-sent.json
-          key: indexnow-${{ github.run_id }}
+          key: indexnow-v2-${{ github.run_id }}
 
       - name: Record build date (keeps scheduled runs from being disabled after 60 days)
         run: |
