@@ -3,11 +3,40 @@
 Usage: python scripts/build.py IFSC.csv site/
 Creates one page per bank, one per bank + district, plus a home page and sitemap.
 """
-import csv, html, json, os, re, sys, datetime
+import csv, html, json, os, re, sys, datetime, urllib.parse
 from collections import defaultdict
 
 SITE_URL = os.environ.get("SITE_URL", "https://YOUR-USERNAME.github.io/ifsc")
-AFFILIATE_HTML = os.environ.get("AFFILIATE_HTML", "")  # optional banner, e.g. a referral link
+AFFILIATE_HTML = os.environ.get("AFFILIATE_HTML", "")  # optional raw HTML banner (advanced)
+# Money settings. Each is hidden on the site until you set it as a repo variable.
+REFERRAL_URL = os.environ.get("REFERRAL_URL", "").strip()    # e.g. your EarnKaro profit link
+REFERRAL_TEXT = os.environ.get("REFERRAL_TEXT", "").strip() or "Open a zero-balance savings account or get a lifetime-free credit card"
+UPI_ID = os.environ.get("UPI_ID", "").strip()                # e.g. yourname@okaxis
+UPI_NAME = os.environ.get("UPI_NAME", "").strip() or "IFSC Code Finder"
+
+
+def banner_html():
+    parts = []
+    if AFFILIATE_HTML:
+        parts.append(AFFILIATE_HTML)
+    if REFERRAL_URL.startswith("https://"):
+        parts.append(f'{html.escape(REFERRAL_TEXT)}: <a href="{html.escape(REFERRAL_URL)}" '
+                     f'rel="sponsored noopener" target="_blank"><b>Apply here</b></a> '
+                     f'<small>(referral link, this site may earn a commission)</small>')
+    return f'<div class="ad">{"<br>".join(parts)}</div>' if parts else ""
+
+
+def upi_link():
+    return "upi://pay?" + urllib.parse.urlencode({"pa": UPI_ID, "pn": UPI_NAME, "cu": "INR", "tn": "Support IFSC Code Finder"})
+
+
+def tip_html():
+    if not re.fullmatch(r"[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9]{1,64}", UPI_ID):
+        return ""
+    return (f'<div class="tip"><b>Found this useful?</b> Support this free site with any amount by UPI.<br>'
+            f'<a class="btn" href="{html.escape(upi_link())}">Pay by UPI app</a> '
+            f'or scan: <img src="{SITE_URL}/upi.svg" alt="UPI QR for {html.escape(UPI_ID)}" width="140" height="140"> '
+            f'<br><small>UPI ID: {html.escape(UPI_ID)}</small></div>')
 
 SEARCH = """<form id="q" onsubmit="go();return false"><label>Know the IFSC? Check it:
 <input id="c" maxlength="11" placeholder="SBIN0000691" style="text-transform:uppercase"></label>
@@ -20,17 +49,24 @@ if(j[c]){location.href=j[c]+'#'+c}else{m.textContent='Not found'}}catch(e){m.tex
 def slug(s):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "na"
 
+BANNER = TIP = ""
+
+
 def page(title, body, desc):
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><meta name="description" content="{html.escape(desc)}">
 <style>body{{font-family:system-ui,sans-serif;max-width:900px;margin:auto;padding:1rem;line-height:1.5}}
 tr:target{{background:#fff3c4}}table{{border-collapse:collapse;width:100%}}td,th{{border:1px solid #ddd;padding:.4rem;text-align:left}}
-.ad{{background:#f5f5f5;padding:.6rem;margin:1rem 0}}</style></head><body>
-<p><a href="{SITE_URL}/">IFSC Code Finder</a></p>{f'<div class="ad">{AFFILIATE_HTML}</div>' if AFFILIATE_HTML else ''}
-{body}<footer><p>Data: <a href="https://github.com/razorpay/ifsc">Razorpay IFSC</a> (MIT). Updated {datetime.date.today()}. Confirm with your bank before large transfers.</p></footer></body></html>"""
+.ad{{background:#f5f5f5;padding:.6rem;margin:1rem 0}}
+.tip{{border:1px solid #ddd;padding:.8rem;margin:1.5rem 0}}.tip img{{vertical-align:middle}}
+.btn{{display:inline-block;background:#0a7;color:#fff;padding:.4rem .8rem;border-radius:4px;text-decoration:none}}</style></head><body>
+<p><a href="{SITE_URL}/">IFSC Code Finder</a></p>{BANNER}
+{body}{TIP}<footer><p>Data: <a href="https://github.com/razorpay/ifsc">Razorpay IFSC</a> (MIT). Updated {datetime.date.today()}. Confirm with your bank before large transfers.</p></footer></body></html>"""
 
 def main(csv_path, out):
+    global BANNER, TIP
+    BANNER, TIP = banner_html(), tip_html()
     banks = defaultdict(lambda: defaultdict(list))
     index = defaultdict(dict)  # IFSC prefix -> {IFSC: page path}, powers the search box
     with open(csv_path, encoding="utf-8") as f:
@@ -39,6 +75,9 @@ def main(csv_path, out):
             banks[bank][(r["STATE"].title(), r["DISTRICT"].title())].append(r)
     urls = []
     os.makedirs(out, exist_ok=True)
+    if TIP:
+        import segno  # pure-Python QR generator, installed by the workflow
+        segno.make(upi_link(), error="m").save(f"{out}/upi.svg", scale=4, border=2)
     home = ["<h1>IFSC Code Finder for every Indian bank branch</h1>", SEARCH, "<h2>Browse by bank</h2><ul>"]
     for bank in sorted(banks):
         b = slug(bank)

@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "30 20 * * 0"   # every Sunday 2:00 AM IST (cron runs in UTC)
   workflow_dispatch:         # lets you run it by hand from the Actions tab
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/**"]   # rebuild when the code changes
 
 permissions:
   contents: write   # to commit last-updated.txt, which keeps the schedule alive
@@ -28,6 +31,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install QR code library
+        run: pip install segno==1.6.1
+
       - name: Run tests
         run: python -m unittest discover -s tests -v
 
@@ -37,7 +43,13 @@ jobs:
       - name: Build site
         env:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
-          AFFILIATE_HTML: ${{ vars.AFFILIATE_HTML }}   # set in repo Settings > Variables; optional
+          # Money settings: set these in repo Settings > Secrets and variables > Actions > Variables.
+          # Anything left unset stays hidden on the site.
+          REFERRAL_URL: ${{ vars.REFERRAL_URL }}     # your EarnKaro / BankKaro profit link
+          REFERRAL_TEXT: ${{ vars.REFERRAL_TEXT }}   # optional banner wording
+          UPI_ID: ${{ vars.UPI_ID }}                 # e.g. yourname@okaxis
+          UPI_NAME: ${{ vars.UPI_NAME }}             # optional payee name shown in UPI apps
+          AFFILIATE_HTML: ${{ vars.AFFILIATE_HTML }} # optional raw HTML (advanced)
         run: python scripts/build.py IFSC.csv site
 
       - uses: actions/upload-pages-artifact@v3

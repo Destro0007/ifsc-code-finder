@@ -10,9 +10,17 @@ publishes them to GitHub Pages. Nothing costs money and nothing needs doing afte
 1. **Make the repo public**: Settings > General > Danger Zone > Change visibility > Public.
    Free GitHub Pages and unlimited free Actions minutes need a public repo.
 2. **Turn on Pages**: Settings > Pages > Build and deployment > Source: **GitHub Actions**.
-3. **Optional, your referral banner**: Settings > Secrets and variables > Actions > Variables >
-   New variable named `AFFILIATE_HTML`, value for example
-   `Open a zero-balance account: <a href="YOUR-REFERRAL-LINK" rel="sponsored">apply here</a>`.
+3. **Money settings (optional, each stays hidden until set)**: Settings > Secrets and variables >
+   Actions > Variables tab > New repository variable:
+
+   | Variable | Example | What it shows |
+   | --- | --- | --- |
+   | `REFERRAL_URL` | `https://ekaro.in/...` | A bank account / credit card referral banner on every page |
+   | `REFERRAL_TEXT` | `Get a lifetime-free credit card` | Optional wording for that banner |
+   | `UPI_ID` | `yourname@okaxis` | A "support this site" box with a UPI pay button and QR code |
+   | `UPI_NAME` | `Gulzar` | Optional payee name shown in UPI apps |
+
+   After adding or changing a variable, run the workflow once (step 4) to rebuild the site.
 4. **First run**: Actions tab > "Rebuild IFSC site" > Run workflow. It takes about 3 minutes.
    Your site is then live at `https://destro0007.github.io/ifsc-code-finder/`.
 5. **Get Google traffic**: add the site in [Google Search Console](https://search.google.com/search-console)
