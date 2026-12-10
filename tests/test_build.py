@@ -62,3 +62,20 @@ class IndexNowTest(unittest.TestCase):
         self.assertEqual(open(os.path.join(out, "site", "abcdef0123456789.txt")).read(), "abcdef0123456789")
         home = open(os.path.join(out, "site", "index.html"), encoding="utf-8").read()
         self.assertIn('<meta name="google-site-verification" content="AbCdEf123456_-x">', home)
+
+
+class RotationTest(unittest.TestCase):
+    def test_pages_rotate_offers(self):
+        cfg = os.path.join(tempfile.mkdtemp(), "c.json")
+        json.dump({"REFERRALS": [{"url": f"https://ex.in/{i}", "text": "Offer"} for i in range(5)]}, open(cfg, "w"))
+        out = tempfile.mkdtemp()
+        subprocess.run([sys.executable, os.path.join(HERE, "..", "scripts", "build.py"),
+                        os.path.join(HERE, "sample.csv"), out], check=True,
+                       env=dict(os.environ, CONFIG_PATH=cfg, REFERRAL_URL=""))
+        found = set()
+        for root, _, files in os.walk(out):
+            for f in files:
+                if f.endswith(".html"):
+                    t = open(os.path.join(root, f), encoding="utf-8").read()
+                    found |= {i for i in range(5) if f'href="https://ex.in/{i}"' in t}
+        self.assertGreaterEqual(len(found), 2)

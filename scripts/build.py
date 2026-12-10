@@ -37,12 +37,30 @@ def verify_meta():
     return "".join(tags)
 
 
-def banner_html():
+def referral_offers():
+    """All referral offers: REFERRAL_URL plus the REFERRALS list in config.json."""
+    offers = []
+    if REFERRAL_URL:
+        offers.append({"url": REFERRAL_URL, "text": REFERRAL_TEXT})
+    for o in _CFG.get("REFERRALS", []):
+        o = {"url": o, "text": ""} if isinstance(o, str) else o
+        offers.append({"url": str(o.get("url", "")).strip(), "text": str(o.get("text", "")).strip() or REFERRAL_TEXT})
+    seen, good = set(), []
+    for o in offers:
+        if o["url"].startswith("https://") and o["url"] not in seen:
+            seen.add(o["url"])
+            good.append(o)
+    return good
+
+
+def banner_html(key=""):
+    """Banner for one page. Pages rotate through the offers so every link gets visitors."""
     parts = []
     if AFFILIATE_HTML:
         parts.append(AFFILIATE_HTML)
-    if REFERRAL_URL.startswith("https://"):
-        parts.append(f'{html.escape(REFERRAL_TEXT)}: <a href="{html.escape(REFERRAL_URL)}" '
+    if OFFERS:
+        o = OFFERS[int(hashlib.sha1(key.encode()).hexdigest(), 16) % len(OFFERS)]
+        parts.append(f'{html.escape(o["text"])}: <a href="{html.escape(o["url"])}" '
                      f'rel="sponsored noopener" target="_blank"><b>Apply here</b></a> '
                      f'<small>(referral link, this site may earn a commission)</small>')
     return f'<div class="ad">{"<br>".join(parts)}</div>' if parts else ""
@@ -71,10 +89,12 @@ if(j[c]){location.href=j[c]+'#'+c}else{m.textContent='Not found'}}catch(e){m.tex
 def slug(s):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "na"
 
-BANNER = TIP = VERIFY = ""
+OFFERS = []
+TIP = VERIFY = ""
 
 
 def page(title, body, desc):
+    BANNER = banner_html(title)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {VERIFY}<title>{html.escape(title)}</title><meta name="description" content="{html.escape(desc)}">
@@ -87,9 +107,9 @@ tr:target{{background:#fff3c4}}table{{border-collapse:collapse;width:100%}}td,th
 {body}{TIP}<footer><p>Data: <a href="https://github.com/razorpay/ifsc">Razorpay IFSC</a> (MIT). Updated {datetime.date.today()}. Confirm with your bank before large transfers.</p></footer></body></html>"""
 
 def main(csv_path, out, manifest=None):
-    global BANNER, TIP, VERIFY
+    global OFFERS, TIP, VERIFY
     hashes = {}  # page URL -> hash of its branch data, so IndexNow only gets pages whose data changed
-    BANNER, TIP, VERIFY = banner_html(), tip_html(), verify_meta()
+    OFFERS, TIP, VERIFY = referral_offers(), tip_html(), verify_meta()
     banks = defaultdict(lambda: defaultdict(list))
     index = defaultdict(dict)  # IFSC prefix -> {IFSC: page path}, powers the search box
     with open(csv_path, encoding="utf-8") as f:

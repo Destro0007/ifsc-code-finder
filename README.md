@@ -21,6 +21,10 @@ publishes them to GitHub Pages. Nothing costs money and nothing needs doing afte
    | `UPI_ID` | `yourname@okaxis` | A "support this site" box with a UPI pay button and QR code |
    | `UPI_NAME` | `Gulzar` | Optional payee name shown in UPI apps |
 
+   More referral links: add them to the `REFERRALS` list in `config.json`
+   (`{"url": "https://...", "text": "Get the XYZ credit card"}`). Pages rotate through all
+   links evenly, so each one gets visitors.
+
    Editing `config.json` rebuilds the site automatically. After changing a repo variable, run the workflow once (step 4).
 4. **First run**: Actions tab > "Rebuild IFSC site" > Run workflow. It takes about 3 minutes.
    Your site is then live at `https://destro0007.github.io/ifsc-code-finder/`.
