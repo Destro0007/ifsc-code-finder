@@ -9,10 +9,19 @@ from collections import defaultdict
 SITE_URL = os.environ.get("SITE_URL", "https://YOUR-USERNAME.github.io/ifsc")
 AFFILIATE_HTML = os.environ.get("AFFILIATE_HTML", "")  # optional raw HTML banner (advanced)
 # Money settings. Each is hidden on the site until you set it as a repo variable.
-REFERRAL_URL = os.environ.get("REFERRAL_URL", "").strip()    # e.g. your EarnKaro profit link
-REFERRAL_TEXT = os.environ.get("REFERRAL_TEXT", "").strip() or "Open a zero-balance savings account or get a lifetime-free credit card"
-UPI_ID = os.environ.get("UPI_ID", "").strip()                # e.g. yourname@okaxis
-UPI_NAME = os.environ.get("UPI_NAME", "").strip() or "IFSC Code Finder"
+# Values come from config.json in the repo root; a repo variable with the same name overrides it.
+_CFG_PATH = os.environ.get("CONFIG_PATH") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config.json")
+_CFG = json.load(open(_CFG_PATH, encoding="utf-8")) if os.path.exists(_CFG_PATH) else {}
+
+
+def setting(name):
+    return (os.environ.get(name) or str(_CFG.get(name, ""))).strip()
+
+
+REFERRAL_URL = setting("REFERRAL_URL")    # e.g. your EarnKaro profit link
+REFERRAL_TEXT = setting("REFERRAL_TEXT") or "Open a zero-balance savings account or get a lifetime-free credit card"
+UPI_ID = setting("UPI_ID")                # e.g. yourname@okaxis
+UPI_NAME = setting("UPI_NAME") or "IFSC Code Finder"
 
 
 def banner_html():

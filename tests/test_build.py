@@ -21,7 +21,7 @@ if __name__ == "__main__":
 class MoneySettingsTest(unittest.TestCase):
     def build(self, env):
         out = tempfile.mkdtemp()
-        e = dict(os.environ, **env)
+        e = dict(os.environ, CONFIG_PATH=os.path.join(HERE, "no-config.json"), **env)
         subprocess.run([sys.executable, os.path.join(HERE, "..", "scripts", "build.py"),
                         os.path.join(HERE, "sample.csv"), out], check=True, env=e)
         return out, open(os.path.join(out, "index.html"), encoding="utf-8").read()

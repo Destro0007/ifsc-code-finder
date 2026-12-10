@@ -6,7 +6,7 @@ on:
   workflow_dispatch:         # lets you run it by hand from the Actions tab
   push:
     branches: [main]
-    paths: ["scripts/**", ".github/workflows/**"]   # rebuild when the code changes
+    paths: ["scripts/**", ".github/workflows/**", "config.json"]   # rebuild when the code changes
 
 permissions:
   contents: write   # to commit last-updated.txt, which keeps the schedule alive
