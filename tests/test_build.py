@@ -36,7 +36,7 @@ class MoneySettingsTest(unittest.TestCase):
         out, home = self.build({"REFERRAL_URL": "https://ekaro.in/example", "UPI_ID": "test.user@okaxis"})
         self.assertIn('href="https://ekaro.in/example"', home)
         self.assertIn('rel="sponsored', home)
-        self.assertIn("upi://pay?pa=test.user%40okaxis", home)
+        self.assertIn("upi://pay?pa=test.user@okaxis", home)
         self.assertTrue(os.path.exists(os.path.join(out, "upi.svg")))
 
     def test_bad_values_ignored(self):

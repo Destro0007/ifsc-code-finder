@@ -49,7 +49,7 @@ def banner_html():
 
 
 def upi_link():
-    return "upi://pay?" + urllib.parse.urlencode({"pa": UPI_ID, "pn": UPI_NAME, "cu": "INR", "tn": "Support IFSC Code Finder"})
+    return "upi://pay?" + urllib.parse.urlencode({"pa": UPI_ID, "pn": UPI_NAME, "cu": "INR", "tn": "Support IFSC Code Finder"}, safe="@")
 
 
 def tip_html():
