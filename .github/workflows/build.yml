@@ -73,9 +73,9 @@ jobs:
         run: |
           sleep 60   # give GitHub Pages a minute to serve the new key file
           python scripts/indexnow.py pages-manifest.json indexnow-sent.json
-          cp pages-manifest.json indexnow-sent.json
 
       - name: Save list of pages sent
+        if: always()
         uses: actions/cache/save@v4
         with:
           path: indexnow-sent.json

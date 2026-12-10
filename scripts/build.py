@@ -102,12 +102,22 @@ def main(csv_path, out, manifest=None):
         import segno  # pure-Python QR generator, installed by the workflow
         segno.make(upi_link(), error="m").save(f"{out}/upi.svg", scale=4, border=2)
     home = ["<h1>IFSC Code Finder for every Indian bank branch</h1>", SEARCH, "<h2>Browse by bank</h2><ul>"]
+    used_banks = set()
     for bank in sorted(banks):
-        b = slug(bank)
+        b = base_b = slug(bank)
+        n = 2
+        while b in used_banks:  # e.g. "XYZ Bank" and "XYZ Bank." share a slug
+            b, n = f"{base_b}-{n}", n + 1
+        used_banks.add(b)
         os.makedirs(f"{out}/{b}", exist_ok=True)
         items = []
+        used = set()
         for (state, district), rows in sorted(banks[bank].items()):
-            d = slug(f"{state}-{district}")
+            d = base = slug(f"{state}-{district}")
+            n = 2
+            while d in used:  # two districts can share a slug, e.g. differing only in punctuation
+                d, n = f"{base}-{n}", n + 1
+            used.add(d)
             trs = "".join(
                 f"<tr id=\"{r['IFSC']}\"><td>{html.escape(r['BRANCH'])}</td><td><b>{r['IFSC']}</b></td>"
                 f"<td>{html.escape(r['MICR'] or '-')}</td><td>{html.escape(r['ADDRESS'])}</td></tr>" for r in rows)
