@@ -1,9 +1,9 @@
 """Build a static IFSC lookup site from Razorpay's open IFSC dataset (MIT licence).
 
-Usage: python scripts/build.py IFSC.csv site/
+Usage: python scripts/build.py IFSC.csv site/ [pages-manifest.json]
 Creates one page per bank, one per bank + district, plus a home page and sitemap.
 """
-import csv, html, json, os, re, sys, datetime, urllib.parse
+import csv, hashlib, html, json, os, re, sys, datetime, urllib.parse
 from collections import defaultdict
 
 SITE_URL = os.environ.get("SITE_URL", "https://YOUR-USERNAME.github.io/ifsc")
@@ -22,6 +22,19 @@ REFERRAL_URL = setting("REFERRAL_URL")    # e.g. your EarnKaro profit link
 REFERRAL_TEXT = setting("REFERRAL_TEXT") or "Open a zero-balance savings account or get a lifetime-free credit card"
 UPI_ID = setting("UPI_ID")                # e.g. yourname@okaxis
 UPI_NAME = setting("UPI_NAME") or "IFSC Code Finder"
+INDEXNOW_KEY = setting("INDEXNOW_KEY")    # lets Bing, Yandex and others learn about new pages
+GOOGLE_VERIFY = setting("GOOGLE_SITE_VERIFICATION")  # the content="..." value Search Console gives you
+BING_VERIFY = setting("BING_SITE_VERIFICATION")      # the content="..." value Bing Webmaster gives you
+
+
+def verify_meta():
+    tags = []
+    for name, val in (("google-site-verification", GOOGLE_VERIFY), ("msvalidate.01", BING_VERIFY)):
+        m = re.search(r'content="([^"]+)"', val)  # accept the whole <meta> tag or just the code
+        val = m.group(1) if m else val
+        if re.fullmatch(r"[A-Za-z0-9_\-]{10,100}", val or ""):
+            tags.append(f'<meta name="{name}" content="{val}">')
+    return "".join(tags)
 
 
 def banner_html():
@@ -58,13 +71,13 @@ if(j[c]){location.href=j[c]+'#'+c}else{m.textContent='Not found'}}catch(e){m.tex
 def slug(s):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "na"
 
-BANNER = TIP = ""
+BANNER = TIP = VERIFY = ""
 
 
 def page(title, body, desc):
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(title)}</title><meta name="description" content="{html.escape(desc)}">
+{VERIFY}<title>{html.escape(title)}</title><meta name="description" content="{html.escape(desc)}">
 <style>body{{font-family:system-ui,sans-serif;max-width:900px;margin:auto;padding:1rem;line-height:1.5}}
 tr:target{{background:#fff3c4}}table{{border-collapse:collapse;width:100%}}td,th{{border:1px solid #ddd;padding:.4rem;text-align:left}}
 .ad{{background:#f5f5f5;padding:.6rem;margin:1rem 0}}
@@ -73,9 +86,10 @@ tr:target{{background:#fff3c4}}table{{border-collapse:collapse;width:100%}}td,th
 <p><a href="{SITE_URL}/">IFSC Code Finder</a></p>{BANNER}
 {body}{TIP}<footer><p>Data: <a href="https://github.com/razorpay/ifsc">Razorpay IFSC</a> (MIT). Updated {datetime.date.today()}. Confirm with your bank before large transfers.</p></footer></body></html>"""
 
-def main(csv_path, out):
-    global BANNER, TIP
-    BANNER, TIP = banner_html(), tip_html()
+def main(csv_path, out, manifest=None):
+    global BANNER, TIP, VERIFY
+    hashes = {}  # page URL -> hash of its branch data, so IndexNow only gets pages whose data changed
+    BANNER, TIP, VERIFY = banner_html(), tip_html(), verify_meta()
     banks = defaultdict(lambda: defaultdict(list))
     index = defaultdict(dict)  # IFSC prefix -> {IFSC: page path}, powers the search box
     with open(csv_path, encoding="utf-8") as f:
@@ -103,6 +117,7 @@ def main(csv_path, out):
             with open(f"{out}/{b}/{d}.html", "w", encoding="utf-8") as fh:
                 fh.write(page(t, body, f"IFSC, MICR and address of all {bank} branches in {district}, {state}."))
             urls.append(f"{SITE_URL}/{b}/{d}.html")
+            hashes[f"{SITE_URL}/{b}/{d}.html"] = hashlib.sha1(trs.encode()).hexdigest()[:12]
             for r in rows:
                 index[r["IFSC"][:4]][r["IFSC"]] = f"{b}/{d}.html"
             items.append(f'<li><a href="{d}.html">{html.escape(district)}, {html.escape(state)}</a></li>')
@@ -129,11 +144,17 @@ def main(csv_path, out):
     with open(f"{out}/sitemap.xml", "w") as fh:
         fh.write('<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
         fh.write("".join(f"<sitemap><loc>{SITE_URL}/{m}</loc></sitemap>" for m in maps) + "</sitemapindex>")
+    if re.fullmatch(r"[A-Za-z0-9-]{8,128}", INDEXNOW_KEY):
+        with open(f"{out}/{INDEXNOW_KEY}.txt", "w") as fh:
+            fh.write(INDEXNOW_KEY)
     with open(f"{out}/404.html", "w", encoding="utf-8") as fh:
         fh.write(page("Page not found", "<h1>Page not found</h1><p><a href='" + SITE_URL + "/'>Search all banks</a></p>", "Not found"))
     with open(f"{out}/robots.txt", "w") as fh:
         fh.write(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n")
+    if manifest:
+        with open(manifest, "w") as fh:
+            json.dump(hashes, fh, separators=(",", ":"))
     print(f"Built {len(urls)} pages for {len(banks)} banks")
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:4])

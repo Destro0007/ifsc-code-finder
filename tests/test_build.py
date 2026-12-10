@@ -43,3 +43,22 @@ class MoneySettingsTest(unittest.TestCase):
         out, home = self.build({"REFERRAL_URL": "javascript:alert(1)", "UPI_ID": "not a upi id"})
         self.assertNotIn("javascript:", home)
         self.assertNotIn('class="tip"', home)
+
+
+class IndexNowTest(unittest.TestCase):
+    def test_only_changed_urls(self):
+        sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
+        from indexnow import changed_urls
+        self.assertEqual(changed_urls({"a": "1", "b": "2", "c": "3"}, {"a": "1", "b": "9"}), ["b", "c"])
+
+    def test_manifest_and_verification(self):
+        out = tempfile.mkdtemp()
+        man = os.path.join(out, "m.json")
+        env = dict(os.environ, CONFIG_PATH=os.path.join(HERE, "no-config.json"), INDEXNOW_KEY="abcdef0123456789",
+                   GOOGLE_SITE_VERIFICATION='<meta name="google-site-verification" content="AbCdEf123456_-x" />')
+        subprocess.run([sys.executable, os.path.join(HERE, "..", "scripts", "build.py"),
+                        os.path.join(HERE, "sample.csv"), os.path.join(out, "site"), man], check=True, env=env)
+        self.assertTrue(json.load(open(man)))
+        self.assertEqual(open(os.path.join(out, "site", "abcdef0123456789.txt")).read(), "abcdef0123456789")
+        home = open(os.path.join(out, "site", "index.html"), encoding="utf-8").read()
+        self.assertIn('<meta name="google-site-verification" content="AbCdEf123456_-x">', home)

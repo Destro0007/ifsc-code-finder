@@ -24,9 +24,13 @@ publishes them to GitHub Pages. Nothing costs money and nothing needs doing afte
    Editing `config.json` rebuilds the site automatically. After changing a repo variable, run the workflow once (step 4).
 4. **First run**: Actions tab > "Rebuild IFSC site" > Run workflow. It takes about 3 minutes.
    Your site is then live at `https://destro0007.github.io/ifsc-code-finder/`.
-5. **Get Google traffic**: add the site in [Google Search Console](https://search.google.com/search-console)
-   (URL-prefix property, verify with the HTML-file method by committing the file Google gives you),
-   then submit `sitemap.xml`.
+5. **Search engines**: every build automatically tells Bing, Yandex and other IndexNow engines
+   about new or changed pages (key in `config.json`). For Google, one manual step is needed:
+   **Get Google traffic**: add the site in [Google Search Console](https://search.google.com/search-console)
+   (URL-prefix property `https://destro0007.github.io/ifsc-code-finder/`), choose the "HTML tag"
+   method, paste the code into `GOOGLE_SITE_VERIFICATION` in `config.json`, wait 3 minutes for the
+   rebuild, click Verify, then submit `sitemap.xml`. Bing Webmaster Tools can import the site from
+   Search Console, or use `BING_SITE_VERIFICATION` the same way.
 6. **Launch promotion (one time)**: share the site where people ask for IFSC codes
    (r/IndiaInvestments, r/personalfinanceindia, Quora answers, Telegram finance groups you belong to).
 
