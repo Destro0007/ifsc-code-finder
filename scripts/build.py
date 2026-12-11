@@ -21,6 +21,14 @@ def setting(name):
 
 REFERRAL_URL = setting("REFERRAL_URL")    # e.g. your EarnKaro profit link
 REFERRAL_TEXT = setting("REFERRAL_TEXT") or "Open a zero-balance savings account or get a lifetime-free credit card"
+# Sister sites (all free, same owner): shown in the footer so visitors find the others.
+NETWORK_HTML = "<b>More free tools:</b> " + " · ".join(f'<a href="{u}" rel="noopener">{n}</a>' for n, u in [
+    ("🧾 UPI QR poster maker", "https://upi-qr-maker.pages.dev/"),
+    ("📈 Mutual fund NAV today", "https://mf-nav-today.pages.dev/"),
+    ("📸 Exam photo &amp; signature resizer", "https://exam-photo-resizer.pages.dev/"),
+    ("📰 Daily current affairs PDF", "https://daily-current-affairs-pdf.pages.dev/"),
+    ("🌫️ India AQI today", "https://india-aqi-today.pages.dev/"),
+])
 UPI_ID = setting("UPI_ID")                # e.g. yourname@okaxis
 UPI_NAME = setting("UPI_NAME") or "IFSC Code Finder"
 INDEXNOW_KEY = setting("INDEXNOW_KEY")    # lets Bing, Yandex and others learn about new pages
@@ -148,7 +156,7 @@ def page(title, body, desc, path="", crumbs="", hero=""):
 <button class="wa" data-share-site="wa" aria-label="Share this site on WhatsApp">Share</button></div></header>
 <main>{hero}{crumbs}{body}{banner}{SHARE_SITE}{TIP}</main>
 <footer>Data: <a href="https://github.com/razorpay/ifsc">Razorpay IFSC</a> (MIT), updated {datetime.date.today():%d %b %Y}.
-Always confirm with your bank before a large transfer.<br>Free, no login, made in India 🇮🇳</footer>
+Always confirm with your bank before a large transfer.<br>Free, no login, made in India 🇮🇳<br><br>{NETWORK_HTML}</footer>
 <script src="{SITE_URL}/assets/s.js?v={ASSET_V}" defer></script></body></html>"""
 
 
