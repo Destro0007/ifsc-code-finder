@@ -28,7 +28,7 @@ class MoneySettingsTest(unittest.TestCase):
 
     def test_hidden_when_unset(self):
         out, home = self.build({"REFERRAL_URL": "", "UPI_ID": "", "AFFILIATE_HTML": ""})
-        self.assertNotIn('class="ad"', home)
+        self.assertNotIn('class="offer"', home)
         self.assertNotIn('class="tip"', home)
         self.assertFalse(os.path.exists(os.path.join(out, "upi.svg")))
 
