@@ -22,7 +22,7 @@ def setting(name):
 REFERRAL_URL = setting("REFERRAL_URL")    # e.g. your EarnKaro profit link
 REFERRAL_TEXT = setting("REFERRAL_TEXT") or "Open a zero-balance savings account or get a lifetime-free credit card"
 # Sister sites (all free, same owner): shown in the footer so visitors find the others.
-NETWORK_HTML = "<b>More free tools:</b> " + " · ".join(f'<a href="{u}" rel="noopener">{n}</a>' for n, u in [
+NETWORK_HTML = "<b>📘 Exam &amp; job kits:</b> <a href=https://topmate.io/gulzar_ahmed14 rel=noopener>2027 exam planner, fresher resume kit, 90 AI prompts (from ₹49)</a><br><b>More free tools:</b> " + " · ".join(f'<a href="{u}" rel="noopener">{n}</a>' for n, u in [
     ("🧾 UPI QR poster maker", "https://upi-qr-maker.pages.dev/"),
     ("📈 Mutual fund NAV today", "https://mf-nav-today.pages.dev/"),
     ("📸 Exam photo &amp; signature resizer", "https://exam-photo-resizer.pages.dev/"),
